@@ -6,13 +6,17 @@
 #   - writes a dgVoodoo.conf (dgVoodoo2's default config with the settings this fix needs)
 #   No internet connection is needed.
 #   - patches a few keys in unreal2.ini (windowed at your desktop resolution, precaching, cache size)
-#   - installs the launcher (Unreal2-ModernFix.ps1) and a "Unreal 2 (Modern Fix)" shortcut
+#   - installs the launcher (Unreal2-ModernFix.ps1) and a "Unreal 2 The Awakening (Modern Fix)" shortcut
+#   - optionally (asks first, needs admin once): re-enables Alt+Tab by unregistering GOG's compatibility
+#     database for the game - see tools\Enable-AltTab.ps1
 #
-# Usage:  install.ps1 [-GamePath "<game folder or its System folder>"] [-NoShortcut]
+# Usage:  install.ps1 [-GamePath "<game folder or its System folder>"] [-NoShortcut] [-AltTab | -NoAltTab]
 
 param(
   [string]$GamePath,
-  [switch]$NoShortcut
+  [switch]$NoShortcut,
+  [switch]$AltTab,     # apply the Alt+Tab fix without asking
+  [switch]$NoAltTab    # skip the Alt+Tab fix without asking
 )
 
 $ErrorActionPreference = 'Stop'
@@ -201,6 +205,23 @@ if (-not $NoShortcut) {
     $lnk.Save()
   }
   Write-Step "Created '$($ShortcutName -replace '\.lnk$','')' shortcuts on the Desktop and in the Start menu"
+}
+
+# ---------------------------------------------------------------- optional: Alt+Tab
+$gogSdbKey    = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\InstalledSDB\{9f13ed99-8f89-4fa6-af22-8e8eb9bfad2f}'
+$altTabScript = Join-Path $PSScriptRoot 'tools\Enable-AltTab.ps1'
+if ((Test-Path $gogSdbKey) -and (Test-Path $altTabScript) -and -not $NoAltTab) {
+  Write-Host ""
+  Write-Host "GOG's compatibility settings for this game block Alt+Tab and the Windows key while you play."
+  Write-Host "The fix can turn that off. Windows asks for administrator permission once; Uninstall.cmd undoes it."
+  $doIt = $AltTab.IsPresent
+  if (-not $doIt) { $answer = Read-Host "Also re-enable Alt+Tab? [Y/n]"; $doIt = ($answer -eq '' -or $answer -match '^\s*(y|yes)\s*$') }
+  if ($doIt) {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $altTabScript -NoPause | Out-Host
+    if (Test-Path $gogSdbKey) { Write-Host "Alt+Tab fix was not applied. You can run tools\Enable-AltTab.cmd later." -ForegroundColor Yellow }
+    else { Write-Step "Alt+Tab re-enabled (GOG's compatibility database unregistered, backup in $env:ProgramData\Unreal2-ModernFix)" }
+  }
+  else { Write-Step "Alt+Tab fix skipped. You can run tools\Enable-AltTab.cmd later." }
 }
 
 Write-Host ""

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 - 2026-11-30
+
+- **Alt+Tab fix (optional):** GOG's compatibility database also applies `IgnoreAltTab`, a keyboard hook that blocks Alt+Tab, Alt+Esc, Ctrl+Esc and the Windows key in game. The installer now asks whether to unregister it (one admin prompt; backup kept in `%ProgramData%\Unreal2-ModernFix`).
+- New `tools\Enable-AltTab.cmd` to apply it later, or undo it with `-Restore`
+- `install.ps1 -AltTab` / `-NoAltTab` to answer the question in advance
+- `Uninstall.cmd` offers to restore GOG's original setting; `uninstall.ps1 -KeepAltTab` keeps Alt+Tab working
+
 ## 1.0.0 - 2026-11-30
 
 First release.

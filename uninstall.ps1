@@ -1,9 +1,14 @@
 # Unreal 2 Modern Fix - uninstaller
 # Restores the files backed up by install.ps1 and removes everything the fix added.
 #
-# Usage:  uninstall.ps1 [-GamePath "<game folder or its System folder>"]
+# If the optional Alt+Tab fix was applied, it also offers to register GOG's compatibility database again.
+#
+# Usage:  uninstall.ps1 [-GamePath "<game folder or its System folder>"] [-KeepAltTab]
 
-param([string]$GamePath)
+param(
+  [string]$GamePath,
+  [switch]$KeepAltTab   # leave Alt+Tab working (don't restore GOG's compatibility database)
+)
 
 $ErrorActionPreference = 'Stop'
 $ShortcutName  = 'Unreal 2 The Awakening (Modern Fix).lnk'
@@ -65,5 +70,22 @@ foreach ($dir in [Environment]::GetFolderPath('Desktop'), [Environment]::GetFold
 Write-Step "Removed shortcuts"
 
 Remove-Item $backup -Recurse -Force
+
+# Optional Alt+Tab fix: put GOG's compatibility database back
+$gogSdbKey    = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\InstalledSDB\{9f13ed99-8f89-4fa6-af22-8e8eb9bfad2f}'
+$sdbBackup    = Join-Path $env:ProgramData 'Unreal2-ModernFix\GOG-Unreal2-SE-{9f13ed99-8f89-4fa6-af22-8e8eb9bfad2f}.sdb'
+$altTabScript = Join-Path $PSScriptRoot 'tools\Enable-AltTab.ps1'
+if ((Test-Path $sdbBackup) -and -not (Test-Path $gogSdbKey) -and (Test-Path $altTabScript) -and -not $KeepAltTab) {
+  Write-Host ""
+  Write-Host "The Alt+Tab fix is active (GOG's compatibility database for the game is unregistered)."
+  $answer = Read-Host "Restore GOG's original setting? Alt+Tab will be blocked in the game again. [Y/n]"
+  if ($answer -eq '' -or $answer -match '^\s*(y|yes)\s*$') {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $altTabScript -Restore -NoPause | Out-Host
+    if (Test-Path $gogSdbKey) { Write-Step "Restored GOG's compatibility database" }
+    else { Write-Host "GOG's compatibility database was not restored. You can run tools\Enable-AltTab.cmd -Restore later." -ForegroundColor Yellow }
+  }
+  else { Write-Step "Kept Alt+Tab working" }
+}
+
 Write-Host ""
 Write-Host "Unreal 2 Modern Fix removed. Your original settings are back." -ForegroundColor Green

@@ -38,6 +38,7 @@
 | 🐢 | **Fullscreen is stuck at 60 Hz**, even on a 144 / 240 / 360 Hz monitor | The game's exclusive fullscreen always ends up at 60 Hz, whatever `DesiredRefreshRate` says | The game runs in a **borderless window that covers the screen**, so it uses your desktop's refresh rate |
 | 〰️ | **Constant micro-stutter**, even when turning with the keyboard and at a locked frame rate | GOG's installer registers a Windows compatibility database (*"GOG.com Unreal 2 SE"*) that applies **`SingleProcAffinity`**. The game, dgVoodoo2 and the GPU driver (70+ threads) all end up on **CPU 0**, which also handles most system interrupts | The launcher lets the game use **every CPU except core 0** once it has started |
 | 🖱️ | **Mouse-look speed feels inconsistent** | In a window the game steers by the Windows cursor, so Windows mouse acceleration applies | "Enhance pointer precision" is turned off while you play and restored when you quit |
+| ⌨️ | **Alt+Tab and the Windows key do nothing in game** | The same GOG compatibility database also applies **`IgnoreAltTab`**, a low-level keyboard hook that swallows Alt+Tab, Alt+Esc, Ctrl+Esc and the Windows key | *Optional:* the installer offers to unregister GOG's database (one admin prompt). A backup is kept, and the uninstaller can restore it |
 
 ---
 
@@ -60,7 +61,8 @@ Right-click the zip → **Extract All…** → pick any folder, such as your Dow
    - If Windows shows *"Windows protected your PC"*, click **More info → Run anyway**. If it shows *"The publisher could not be verified"*, click **Run**. The scripts are plain text, so you can read them first.
    - The installer finds the game by itself. If it can't, it asks you to pick the game folder: the one that contains `System`.
    - Is the game in `C:\Program Files (x86)\GOG Galaxy\Games\...`? Then right-click `Install.cmd` → **Run as administrator**.
-3. When it finishes, you'll see something like this:
+3. At the end it asks **`Also re-enable Alt+Tab? [Y/n]`**. Press **Enter** (yes) and approve the Windows admin prompt, or type **n** to keep GOG's Alt+Tab block. See [Alt+Tab](#alttab) below.
+4. When it finishes, you'll see something like this:
 
 ```text
 ==> Game found: C:\GOG Games\Unreal 2 – The Awakening Special Edition\System
@@ -70,6 +72,11 @@ Right-click the zip → **Extract All…** → pick any folder, such as your Dow
 ==> Patching unreal2.ini (resolution 2560x1440)
 ==> Installed launcher Unreal2-ModernFix.ps1
 ==> Created 'Unreal 2 The Awakening (Modern Fix)' shortcuts on the Desktop and in the Start menu
+
+GOG's compatibility settings for this game block Alt+Tab and the Windows key while you play.
+The fix can turn that off. Windows asks for administrator permission once; Uninstall.cmd undoes it.
+Also re-enable Alt+Tab? [Y/n]:
+==> Alt+Tab re-enabled (GOG's compatibility database unregistered, backup in C:\ProgramData\Unreal2-ModernFix)
 
 Done. Start the game with the 'Unreal 2 The Awakening (Modern Fix)' shortcut.
 Do not enable Fullscreen in the game's options - the window is already borderless at 2560x1440.
@@ -90,7 +97,7 @@ Start the game with the new <img src="assets/icons/unreal2-64.png" width="20" al
 
 ### Uninstall
 
-Close the game and double-click **`Uninstall.cmd`**. It puts back your original `unreal2.ini` (and any `D3D8.dll` / `dgVoodoo.conf` you had before) from `System\ModernFix-Backup`, then removes the launcher and the shortcuts.
+Close the game and double-click **`Uninstall.cmd`**. It puts back your original `unreal2.ini` (and any `D3D8.dll` / `dgVoodoo.conf` you had before) from `System\ModernFix-Backup`, then removes the launcher and the shortcuts. If you applied the Alt+Tab fix, it asks whether to restore GOG's original setting (Enter = yes).
 
 <details>
 <summary><b>Advanced: install from PowerShell or to a specific folder</b></summary>
@@ -99,9 +106,26 @@ Close the game and double-click **`Uninstall.cmd`**. It puts back your original 
 # from the extracted folder
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -GamePath "D:\Games\Unreal 2 - The Awakening Special Edition"
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -NoShortcut      # don't create shortcuts
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -AltTab          # apply the Alt+Tab fix without asking
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -NoAltTab        # skip the Alt+Tab fix without asking
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -GamePath "D:\Games\Unreal 2 - The Awakening Special Edition"
+powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -KeepAltTab    # uninstall but keep Alt+Tab working
 ```
 </details>
+
+### Alt+Tab
+
+GOG's compatibility database for the game (*"GOG.com Unreal 2 SE"*) applies **`IgnoreAltTab`**. That's a Windows compatibility fix that installs a low-level keyboard hook swallowing **Alt+Tab, Alt+Esc, Ctrl+Esc and the Windows key** while the game runs. It made sense for the game's old exclusive fullscreen, where alt-tabbing could blank or crash the game. With dgVoodoo2 and a borderless window, switching away is safe.
+
+The launcher can't remove a hook from inside another program, so the fix **unregisters GOG's database** for this game with Windows' own `sdbinst` tool. That's the only change the Modern Fix makes outside the game folder, so it needs administrator rights once and it's optional:
+
+- **During install:** answer **Y** (or just press Enter) at the prompt.
+- **Any time later:** double-click **`tools\Enable-AltTab.cmd`**.
+- **Undo:** run **`tools\Enable-AltTab.cmd -Restore`**, or answer **Y** when `Uninstall.cmd` asks.
+
+The script refuses to touch anything except the database named *"GOG.com Unreal 2 SE"*. It keeps a backup in `C:\ProgramData\Unreal2-ModernFix` before unregistering it. The database also contains GOG's CPU 0 pin, which goes away at the same time; the launcher was already undoing that anyway.
+
+Until you apply it, **Ctrl+Shift+Esc** and **Ctrl+Alt+Del** still work while the game is running.
 
 ---
 
@@ -162,6 +186,8 @@ Everything is inside the game's `System` folder, plus the two shortcuts. All of 
 | `ModernFix-Backup\` | Your original files, for the uninstaller |
 
 The shortcuts use the high-resolution `gfw_high.ico` that GOG already puts in the game folder.
+
+**Outside the game folder,** and only if you accept the [Alt+Tab fix](#alttab): GOG's compatibility database *"GOG.com Unreal 2 SE"* is unregistered. A backup is kept in `C:\ProgramData\Unreal2-ModernFix`.
 
 ### The launcher
 
@@ -239,6 +265,12 @@ Pick the folder in the dialog that appears, or run `install.ps1 -GamePath "<your
 The game is installed under `Program Files`. Right-click `Install.cmd` → **Run as administrator**.
 </details>
 
+<details>
+<summary><b>Alt+Tab / the Windows key still doesn't work</b></summary>
+
+The Alt+Tab fix wasn't applied, or the admin prompt was declined. Double-click `tools\Enable-AltTab.cmd`. If GOG Galaxy repairs or reinstalls the game, it registers GOG's compatibility database again, so just run the tool again. Until then, Ctrl+Shift+Esc still opens Task Manager while the game is running.
+</details>
+
 ---
 
 ## FAQ
@@ -256,9 +288,9 @@ On a modern system the game's exclusive fullscreen either crashes (without dgVoo
 </details>
 
 <details>
-<summary><b>Couldn't I just remove GOG's compatibility database?</b></summary>
+<summary><b>Why is the Alt+Tab fix optional, when the CPU fix is automatic?</b></summary>
 
-Yes, as an administrator: `sdbinst -u "C:\Windows\AppPatch\CustomSDB\{9f13ed99-8f89-4fa6-af22-8e8eb9bfad2f}.sdb"`. That changes system state outside the game folder and also removes the Alt+Tab fix, though. Resetting the affinity from the launcher doesn't need admin and is undone simply by not using the launcher.
+The CPU fix happens inside the launcher. It needs no admin rights and changes nothing on your system. The Alt+Tab block, though, is a keyboard hook inside the game process that only Windows can stop applying. Stopping it means unregistering GOG's compatibility database: a system-wide change that needs administrator rights. So the installer asks, keeps a backup, and the uninstaller can put it back.
 </details>
 
 <details>
