@@ -1,0 +1,10 @@
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.md  text eol=lf
+*.jpg binary
+*.png binary
+*.ico binary
+*.dll binary
+# third-party files are stored byte-for-byte (they must stay identical to the official release)
+files/dgVoodoo2/D3D8.dll      -text
+files/dgVoodoo2/dgVoodoo.conf -text

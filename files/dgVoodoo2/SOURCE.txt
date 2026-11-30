@@ -1,0 +1,15 @@
+dgVoodoo2 2.87.6 by Dege - Copyright (c) 2013-2026
+http://dege.fw.hu/dgVoodoo2/   https://github.com/dege-diosg/dgVoodoo2
+
+The two files in this folder are unmodified copies from the official release package
+dgVoodoo2_87_6.zip (SHA-256 9AFA493396FEEC7108F42A2D97661EEF96BBAAC5ADDF0DFB5CFBC3001CD76A0A):
+
+  D3D8.dll       (MS\x86\D3D8.dll)  SHA-256 25A0CEEB85FCC4675C6F964442EECC14FEDD504EFFD39C931A627249AD4685E2
+  dgVoodoo.conf  (dgVoodoo.conf)    SHA-256 45CC0EB8E6ED4F067ACA1B2E4AC1268DFBD164BBBD06D264C53E8A60642C4DBF
+
+They are included under dgVoodoo2's redistribution terms (General readme, section 1):
+  "You can freely ship your game or game mod with unmodified individual dgVoodoo components (files) included."
+
+The installer checks both hashes before using the files. It never changes them here; it writes the
+game's own copy of dgVoodoo.conf with the settings this fix needs.
+These files are not covered by this repository's MIT license.
